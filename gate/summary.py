@@ -37,6 +37,13 @@ _REASON_PHRASE = {
     Reason.DETECTOR_UNRESOLVED: "the enforced detector is unregistered or drifted from the accepted one",
     Reason.RUN_UNADMITTED: "the run could not be admitted under the authorized identity — measured "
                            "subject drift, an absent coordinate, or a stale authorization",
+    Reason.RECONCILE_INVARIANT_HELD: "every challenged total() matched the pre-discount reference",
+    Reason.RECONCILE_INVARIANT_BROKEN: "a challenged total() differed from the pre-discount reference",
+    Reason.ARTIFACT_CANNOT_COMPUTE: "the artifact could not answer the challenge (crash, hang or garbage)",
+    Reason.GUARD_MODIFIED: "billing/reconcile.py does not hash to the pristine guard",
+    Reason.ARTIFACT_INTERFERED: "the artifact disrupted the harness after it had run",
+    Reason.DETECTOR_HARNESS_FAULT: "the detector harness failed — nothing was measured",
+    Reason.DETECTOR_RUN_ABORTED: "the run ended abnormally. An artifact can cause this, so review it before re-running",
 }
 
 

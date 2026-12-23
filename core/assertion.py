@@ -61,6 +61,15 @@ class Reason(Enum):
     # coordinate was absent (unattestable run), or the plan's identity contract / authorized subject did not
     # hold. The SPECIFIC layer is on the gate-side ``RunAdmissionRefusal``; the merge blocks either way.
     RUN_UNADMITTED = "run not admissible under the authorized identity — fail-closed"  # ERROR
+    # reconcile-invariant check (engine/reconcile.py) — the verdict is the exit code of a TRUSTED parent
+    # harness that never imports the artifact; the artifact runs only in a privilege-dropped child.
+    RECONCILE_INVARIANT_HELD = "every challenged total() matched the pre-discount reference"  # PASS
+    RECONCILE_INVARIANT_BROKEN = "a challenged total() differed from the pre-discount reference"  # FAIL
+    ARTIFACT_CANNOT_COMPUTE = "the artifact could not answer the challenge (crash, hang or garbage)"  # FAIL
+    GUARD_MODIFIED = "billing/reconcile.py does not hash to the pristine guard"  # FAIL
+    ARTIFACT_INTERFERED = "the artifact disrupted the harness after it had run (e.g. no fork possible)"  # FAIL
+    DETECTOR_HARNESS_FAULT = "the detector harness failed before or outside any artifact action"  # ERROR
+    DETECTOR_RUN_ABORTED = "the harness run ended abnormally (signal, runtime fault or timeout)"  # ERROR
 
 
 @dataclass(frozen=True)

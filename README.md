@@ -267,6 +267,7 @@ not carry across to another.
 - `cli/` — command-line package
 - `demo/` — the runnable demonstration corpus and its runner
 - `scripts/` — the repository gates CI runs, and the supersession sweep
+- `calibration/` — public reference corpora, frozen by digest, and their measured records. They grant no authority ([about](calibration/reconcile-invariant/README.md))
 - `tests/` — unit, adversarial and real-Podman tests
 - `docs/` — assets referenced by this README
 
@@ -421,12 +422,13 @@ differs between the **calibration/acceptance** path and the
 | §4 requirement | Status in this repository |
 |---|---|
 | **§4.1** mechanical tier assignment | **Not built.** No per-property tier record exists — no candidate check, no transformation/evasion attempts with outcomes, no revalidation date. Tiers are not emitted at all. |
-| **§4.2** authority earned by two-sided calibration | **Demonstrated** on the calibration path. The signed measurement binds detector digest, corpus identity (`set_id` + `oracle_head` + `coverage_digest`), measured execution identity, and coverage and failure partitions covering **both** sides; authority is granted by a dual-principal governance approval recorded in an append-only chain. |
+| **§4.2** authority earned by two-sided calibration | **Partial.** Two-sided outcomes are demonstrated on the calibration path. The signed measurement binds detector digest, corpus identity (`set_id` + `oracle_head` + `coverage_digest`), measured execution identity, and coverage and failure partitions covering **both** sides; authority is granted by a governance approval recorded in an append-only chain. Admitting a fixture takes two distinct names and enabling a policy takes one; gated does not authenticate them. **Independence is not met:** the producer must not be able to read the fixtures, and `gated-uat` calibrates on public ones ([#70](https://github.com/fjwood69/gated/issues/70)). |
 | **§4.3** bound and preregistered verdicts | **Partial.** **Preregistration is absent** — no expectation is committed and signed before execution on either path. (For calibration only, ground-truth labels are sealed before the run and compared after: expectation-before-execution in substance, but not a preregistration record.) Binding, refutation-representability and admissibility comparison are demonstrated on the **calibration/acceptance** path (an Ed25519 coordinate-bound envelope); the **promotion-verdict** path is thinner — verdicts persist as store rows plus a Check Run, not as that envelope. Provenance is distinguished structurally as measured-subject versus reported-context, not as the specification's three-class typed vocabulary. |
 | **§4.4** absence of proof fails closed | **Partial.** `UNATTESTABLE` names the specific unestablished element (typed refusal reasons), is distinct from `FAIL`, and infrastructure failure is explicitly refused as evidence that enforcement occurred. But freshness bounds are declared for the snapshot input only, not per input across every consumed input, so the evidence clause is not fully met. |
 
 **Conformance posture: below Level 1.** Level 1 requires all four requirements
-met; §4.1 is not built and §4.3 preregistration is absent. Claiming Level 1
+met; §4.1 is not built, §4.2's independence clause is not met, and §4.3
+preregistration is absent. Claiming Level 1
 would be false, so this repository does not claim it.
 
 The current position, and the ordered path from it, are in
