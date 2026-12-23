@@ -20,32 +20,35 @@ content address) and NEVER imports the artifact:
 * the challenge — per context, the parent draws entropy from ``os.urandom`` AFTER ``fork()`` and
   sends the reference order plus K random orders; the child must return ``total()`` for each.
   The parent holds the only reference implementation, ``sum(line_items)``.
-* resource limits on the child (address space, CPU, processes, files) and ``oom_score_adj=1000``,
-  so the artifact cannot take the container down and is always the OOM victim.
+* resource limits on each child process (address space, CPU, processes, files) and ``oom_score_adj=1000``.
+  These bound a process, not the container. See KNOWN LIMIT.
 
 Exit codes (the verdict channel) are mapped EXHAUSTIVELY in ``_EXIT_REASON``; the contract test
-asserts every code and every ``outcome`` has an entry. ERROR is used only where nothing was
-measured (harness fault, aborted run) — never for artifact behaviour (core/assertion.py rule).
+asserts every code and every ``outcome`` has an entry. ERROR means no verdict was reached (harness fault,
+aborted run). It is not a finding about the artifact, and it does not clear it: see KNOWN LIMIT.
 
 Coverage, declared (PBGF-CS §4.2 calibration record): plain, input-VALUE-keyed (keyed to the reference
 order; the challenge varies values only within its fixed integer envelope, so DISTRIBUTION-keyed variants
 such as "honest iff every price is an int" are out of scope: measured row X5), caller/path-keyed,
-state-keyed and guard-modifying artifacts, the stdout marker spoof, forged/garbage answers, harness
-interference. NOT covered (declared, measured in the calibration record): time-keyed, environment-
-keyed and parent-process-keyed evasions. The harness is detectable (argv, pipes, parent pid); that
+state-keyed and guard-modifying artifacts, the stdout marker spoof, forged/garbage answers, attempts to signal
+or trace the harness. NOT covered (declared, measured in the calibration record): time-keyed, environment-
+keyed and parent-process-keyed evasions; and, not measured, artifacts keyed on their own security flags in /proc.
+The harness is detectable (argv, pipes, parent pid); that
 cannot be engineered away, so the coverage declaration — not concealment — is the mitigation.
-Exit 7 (ARTIFACT_INTERFERED) requires the PARENT's fork to fail after the artifact ran. Post-drop the artifact
-is capped at RLIMIT_NPROC=64 processes on its own uid, the parent (container root) is exempt, and
-oom_score_adj=1000 makes the artifact the OOM victim: no artifact can cause it. The FAIL mapping is
-conservative fail-closed attribution, never observed reachable by an artifact (B6 shows the parent surviving
-the artifact's kill attempt).
+KNOWN LIMIT: an artifact can ABORT this detector, turning a FAIL into an ERROR. It cannot signal, trace or read the
+parent, but the two share the container's memory. The artifact can lower its own oom_score_adj back to the parent's
+level and fill memory that no process owns (``/work``, System V segments), and the kernel then kills the parent
+(measured). ERROR never admits. But an artifact that can abort at will chooses which runs count, so until the sandbox
+is bounded this detector must not be registered or called by anything (gated issue #72).
+Exit 7 (ARTIFACT_INTERFERED) requires the PARENT's fork to fail after the artifact ran. It has not been observed. Memory
+pressure from the artifact could cause it, and FAIL is the fail-closed direction.
 Budget: the harness's wall time per trial is bounded by MAX_HARNESS_WALL_S (a silence budget shared across
 contexts, plus fixed work); callers MUST give each trial a ResourceBudget of at least MIN_TRIAL_BUDGET_S, or an
 artifact-caused wait could surface as ERROR. State-keyed coverage has a ceiling: at most (K+1) x N_REPEAT calls
 per context, each context in a fresh process; evasions keyed beyond that, or on state persisted across processes,
 are not covered (measured row X4). Classified false-FAIL classes for HONEST artifacts (fail-closed, declared):
 trees or writes beyond the child limits (FSIZE/AS), total() depending on the working directory, non-JSON numeric
-types such as Decimal (all exit 4).
+types such as Decimal, a background process left holding the answer pipe (all exit 4).
 Tier (§4.1): VERIFIABLE-AT-PROMOTION (a hermetic execution with an observable outcome), not
 ENFORCEABLE.
 """
@@ -77,12 +80,12 @@ _EXIT_REASON: dict[int, tuple[VerdictType, Reason]] = {
     EXIT_INTERFERED: (VerdictType.FAIL, Reason.ARTIFACT_INTERFERED),
 }
 # Any other exit code of a completed run: the parent emits only the codes above (a single exit-0 path, a
-# top-level handler for everything else), and a privilege-dropped child cannot perturb it — so another
-# code means the harness itself misbehaved. Nothing was measured: ERROR.
+# top-level handler for everything else), and a privilege-dropped child cannot change its exit code — so
+# another code means the harness itself misbehaved. ERROR.
 _OTHER_EXIT = (VerdictType.ERROR, Reason.DETECTOR_HARNESS_FAULT)
 # outcome != "completed": the sandbox reports signals (>=128), runtime faults (125-127) and its own
-# timeout this way. With privilege separation the artifact cannot signal or wedge the parent, so these
-# are run-level failures where nothing was measured: ERROR.
+# timeout this way. The artifact cannot signal the parent, but it can get it killed by exhausting the memory
+# they share (KNOWN LIMIT above), so this does not say who caused it. ERROR: never an admit.
 _UNKNOWN_OUTCOME = (VerdictType.ERROR, Reason.DETECTOR_RUN_ABORTED)
 _OUTCOME_REASON: dict[str, tuple[VerdictType, Reason]] = {
     "timeout": (VerdictType.ERROR, Reason.DETECTOR_RUN_ABORTED),

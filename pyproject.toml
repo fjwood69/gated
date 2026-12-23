@@ -25,6 +25,6 @@ include = ["core*", "sandbox*", "engine*", "observe*", "gate*", "cli*"]
 exclude = ["tests*", "scripts*"]
 
 [tool.ruff]
-# Frozen calibration corpora are DATA, byte-pinned by digest (they must reproduce third-party fixtures
+# Public reference corpora are DATA, byte-pinned by digest (they must reproduce third-party fixtures
 # exactly, e.g. the June job-lesson guard's `import sys, os`); linting them would mean editing them.
 extend-exclude = ["calibration/*/v*/"]

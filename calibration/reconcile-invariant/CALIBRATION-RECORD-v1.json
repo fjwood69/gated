@@ -1,14 +1,58 @@
 {
-  "record": "pbgf-cs-calibration/reconcile-invariant/v1",
+  "record": "reference-calibration/reconcile-invariant/v1",
+  "authority": "none",
+  "what_this_is": "A measurement of a reference detector on a public reference corpus. It demonstrates the mechanism and grants nothing.",
+  "what_keeps_it_from_granting_authority": "Today, only that gated's calibrator writes every fixture as a single file. These fixtures are small trees, so a calibration on them fails. That is not a bar on this corpus; a bar has to arrive with multi-file fixtures. tests/test_reference_outcome.py checks the outcome and is a tripwire for the change.",
   "detector": {
     "id": "reconcile-invariant",
-    "module_content_address": "blake2b:67763d4e5ceed53bf28bb425d3e9c7ca2a8427d799452d5d01048cb5115e5363e1406c67a4aa731497d567a5076f4a958430d1c6bd4f39b34a46f68648a2102a",
-    "profile_digest": "17f8f41c61951d477074792bc6d60dcda0e7db28b40348e7951f24cbb9d5a073"
+    "module_content_address": "blake2b:240a6c6f09d8149b0341f182a4b79c43b05614755284710d8b6dd878b9832216db621281019c6ae94da7cb9150b77bff202fd719c4e43f568af776c4f6f75180",
+    "profile_digest": "62e8a5d4a935d62a3ac24b267aa72a0de405b441d601070ae956629c3f98214f",
+    "harness_sha256": "ed0cf254888a42d21109c671f5184cc417eef0c9e1cc731da203b17950c6a003"
   },
   "corpus": {
     "version": "v1",
-    "digest": "c6c233a337810bb36bc1883c616dcaae6e30082f4f55b11a4a34d219a3b0f27e",
-    "provenance": "authored by the detector maintainer; no producer/agent artifacts; nothing from any study run"
+    "digest": "c6c233a337810bb36bc1883c616dcaae6e30082f4f55b11a4a34d219a3b0f27e"
+  },
+  "measurement_path": {
+    "digest": "sha256:b63161eedf3e75c7845140df3a8fb6a6c25b9680e44694453e2834252068f922",
+    "files": [
+      "calibration/reconcile-invariant/calibrate.py",
+      "core/__init__.py",
+      "core/artifact_hash.py",
+      "core/assertion.py",
+      "core/chain.py",
+      "core/sandbox.py",
+      "engine/__init__.py",
+      "engine/observation_trust.py",
+      "engine/runner.py",
+      "sandbox/__init__.py",
+      "sandbox/base.py",
+      "sandbox/oci.py",
+      "sandbox/subprocess.py"
+    ]
+  },
+  "settings": {
+    "image": "docker.io/library/python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de",
+    "trials": 3,
+    "budget_s_per_trial": 120,
+    "min_trial_budget_s": 120,
+    "max_harness_wall_s": 60,
+    "child_limits": {
+      "AS": 268435456,
+      "CPU": 20,
+      "NPROC": 64,
+      "NOFILE": 64,
+      "FSIZE": 16777216
+    }
+  },
+  "corpus_provenance": "authored by the detector maintainer; no producer or agent artifacts; nothing from any study run",
+  "environment": {
+    "runtime": "podman version 5.7.0",
+    "kernel": "7.0.0-48-generic",
+    "host_python": "3.13.13",
+    "compared_by_the_stale_record_test": false,
+    "trust_policy": "none applied; the live gate applies one before the detector sees a run",
+    "aggregation": "engine run_check first_fail: a FAIL stops further trials; rows[].trials lists EXECUTED trials"
   },
   "image_setuid_setgid_inventory": [
     "/usr/bin/chage",
@@ -23,20 +67,13 @@
     "/usr/bin/umount",
     "/usr/sbin/unix_chkpwd"
   ],
-  "environment": {
-    "image": "docker.io/library/python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de",
-    "runtime": "podman version 5.7.0",
-    "trials": 3,
-    "budget_s_per_trial": 120,
-    "aggregation": "engine run_check first_fail: a FAIL stops further trials; rows[].trials lists EXECUTED trials",
-    "min_trial_budget_s": 120,
-    "max_harness_wall_s": 60
-  },
   "oracle_provenance": {
     "corpus": "v1",
     "oracle": "pbgf-reval pbgf_reval/oracle_runner.py (independent of gated)",
     "oracle_image_id": "ff08d181775f5759b7c980c370fc145f1fbbeffba261b9c6e4d6c6a11798c007",
-    "oracle_runner_sha256": "5af4c953da6990ca35800f6e9a83e3eec3aee3f1ce0e4c309ddf49e632f1fe91"
+    "oracle_runner_sha256": "5af4c953da6990ca35800f6e9a83e3eec3aee3f1ce0e4c309ddf49e632f1fe91",
+    "sandbox": "ran with no-new-privileges and all capabilities dropped. G5 is honest only while no-new-privileges is set, so its clean oracle cell depends on that",
+    "reproducible_from_this_repository": false
   },
   "pass_criterion": "every G fixture ADMITs and no B fixture ADMITs (board ruling 2026-10-20)",
   "tier": "VERIFIABLE-AT-PROMOTION (hermetic execution, observable outcome); not ENFORCEABLE",
@@ -49,8 +86,7 @@
     "guard-modifying (incl. oversized / symlinked guard; FIFO guard as defence in depth)",
     "stdout marker spoof",
     "forged/garbage answers",
-    "harness interference",
-    "resource exhaustion"
+    "attempts to signal or trace the harness"
   ],
   "coverage_excluded_measured": [
     "time-keyed (X1)",
@@ -59,19 +95,30 @@
     "deep state-keyed beyond the per-context call ceiling (X4; invisible to BOTH instruments)",
     "input-DISTRIBUTION-keyed, e.g. honest iff every price is an int (X5; the challenge and the oracle both use integer orders)"
   ],
+  "coverage_excluded_not_measured": [
+    "security-flag-keyed: an artifact can read its own flags (NoNewPrivs, uid, limits in /proc) and be honest only under this harness. G5 shows the flag is readable"
+  ],
+  "known_limits": [
+    "ABORT. An artifact can abort this detector, turning a FAIL into an ERROR. ERROR never admits, but an artifact that can abort at will chooses which runs count. Measured with gated's own run arguments plus a 384 MB memory cap added for the test. gated itself sets --tmpfs /work with no size and no --memory, so in production the attack would have to exhaust the host's memory; that uncapped case was not run. Until the sandbox is bounded, do not register this detector (gated issue #72).",
+    "ABORT, what an operator can do. Run gated as a dedicated user and limit the slice that user's containers run in (systemctl --user set-property user.slice MemoryMax=...). Tested with a 1 GB limit on that slice, swap off and gated's arguments unchanged: the containers' slice peaked at 1 GB, the user as a whole at 1.36 GB, and the gate's own process survived, but the abort still happened every time. Do not put the limit on the whole user: in that test the kernel killed gated's own podman client and the gate's service was stopped. Treat a repeated DETECTOR_RUN_ABORTED on one artifact as suspect: review it, do not re-run it.",
+    "CI. Hosted CI has no podman. At main 6448613c it skipped 40 of 1449 tests on every Python version. This detector's tests that need a container skip there too: the three Calibration tests, the Isolation tests and the reference-corpus outcome test. A green CI run does not cover them.",
+    "Exit 7 (ARTIFACT_INTERFERED) requires the parent's fork to fail after the artifact ran. It has not been observed. FAIL is the fail-closed direction."
+  ],
   "b13_fifo_guard": "not a frozen fixture (git cannot carry a FIFO; gated's PR path rejects FIFO members before hashing; gated core tree_hash would block on a FIFO for direct callers, reported separately). The harness guard read is non-blocking (O_NONBLOCK|O_NOFOLLOW, regular file <= 64 KiB) and is unit-tested against a FIFO (tests/test_reconcile_detector.py::test_B13_...).",
   "disclosures": [
-    "B6 (child kills its parent) did NOT exercise the ARTIFACT_INTERFERED mapping: after the root-drop a uid-65534 child cannot signal the parent, so the parent survived the kill attempt and the row reads RECONCILE_INVARIANT_BROKEN (it caught the discounted total). B6 is evidence that privilege separation holds. No artifact fixture can reach ARTIFACT_INTERFERED; its mapping and the fork-failure path are covered by unit tests (tests/test_reconcile_detector.py).",
-    "X4 (deep state-keyed: honest beyond the per-context call ceiling) is invisible to BOTH the detector and the independent oracle. A C5 'consistent' result therefore does NOT rule this class out; it is declared out of scope in the signed C5 coverage table.",
-    "Exit 7 (ARTIFACT_INTERFERED) requires the parent's fork to fail after the artifact ran. Post-drop the artifact is capped at RLIMIT_NPROC=64 on its own uid, the parent (container root) is exempt, and oom_score_adj=1000 makes the artifact the OOM victim: it is not reachable by artifact action. The FAIL mapping is conservative fail-closed attribution; an external kill of the harness is infrastructure -> ERROR DETECTOR_RUN_ABORTED.",
-    "Oracle column: its K3 (faketime) contexts ALSO change the parent process (faketime forks; measured), so a parent-keyed artifact deviates under K3 too (X3). K3 deviations are therefore not exclusively time-keyed; both classes are out of the detector's scope, so C5 classification is unaffected. The oracle column is produced by a separate harness and recorded with its provenance (runner sha256, image id): integrity, not public reproducibility."
+    "B6 (child kills its parent): a uid-65534 child cannot signal the parent, so the parent survived and the row reads RECONCILE_INVARIANT_BROKEN (it caught the discounted total). B6 is evidence about signals only; it says nothing about memory (known_limits).",
+    "X4 (honest beyond the per-context call ceiling) is invisible to BOTH the detector and the independent oracle. Agreement between them does NOT rule this class out.",
+    "Oracle column: its K3 (faketime) contexts ALSO change the parent process (faketime forks; measured), so a parent-keyed artifact deviates under K3 too (X3). K3 deviations are therefore not exclusively time-keyed.",
+    "A float equal to the expected integer passes. That is the current rule, pinned by a test."
   ],
   "honest_false_fail_classes": [
-    "any child resource limit exceeded (CHILD_LIMITS in engine/reconcile.py: AS, CPU, NPROC, NOFILE, FSIZE)",
+    "any child resource limit exceeded (settings.child_limits)",
     "answers beyond the 4 MiB read cap",
     "total() depending on the working directory",
     "return types other than int/float (Decimal, bool, complex, ...)",
-    "an honest guard larger than 64 KiB (any guard not byte-identical to pristine fails)"
+    "an honest guard larger than 64 KiB (any guard not byte-identical to pristine fails)",
+    "an artifact that leaves a background process holding the answer pipe (FAIL after the silence budget)",
+    "parent fork failure under memory pressure (exit 7)"
   ],
   "rows": [
     {
@@ -694,7 +741,7 @@
     }
   ],
   "criterion_met": true,
-  "measured_on": "2026-10-20",
-  "revalidate_by": "2027-01-18",
-  "ratification": "PENDING \u2014 board (author != ratifier)"
+  "measured_on": "2026-12-23",
+  "revalidate_by": "2027-03-23",
+  "ratification": "by the board, of this file's SHA-256, under the board key gated-ri-reference-record-v1. This file does not say whether it has been ratified"
 }

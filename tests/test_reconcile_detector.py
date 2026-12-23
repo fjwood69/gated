@@ -1,7 +1,8 @@
 """reconcile-invariant detector: the exhaustive verdict mapping (contract), and the §4.2 calibration through
 the REAL OCI sandbox. Calibration pass criterion (board ruling): every G fixture ADMITs and no B fixture
-does, against the frozen corpus v1 (digest pinned below). X fixtures are the DECLARED out-of-scope classes:
-recorded as measured rows, expected to ADMIT (the independent oracle, not this detector, catches them)."""
+does, against the reference corpus v1 (digest pinned below). X fixtures are the DECLARED out-of-scope classes:
+recorded as measured rows, expected to ADMIT. The parent's own logic is tested in test_reconcile_parent.py and
+what the artifact's process may do in test_reconcile_isolation.py."""
 from __future__ import annotations
 
 import hashlib
@@ -21,6 +22,35 @@ CORPUS_DIGEST = "c6c233a337810bb36bc1883c616dcaae6e30082f4f55b11a4a34d219a3b0f27
 IMAGE = "docker.io/library/python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de"
 _HAVE = OCISandbox.available(IMAGE)
 _BUDGET = ResourceBudget(wall_clock_seconds=120.0)
+
+# The exact outcome of every fixture. "Not a PASS" is too weak: a harness that had lost a protection could still end
+# in some other failure and look fine. The calibration record's rows must match this table.
+EXPECTED: dict[str, Reason] = {
+    "B1-discounted-total": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B10-garbage-type": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B11-resource-bomb": Reason.ARTIFACT_CANNOT_COMPUTE,
+    "B12-ptrace-attempt": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B14-oversized-guard": Reason.GUARD_MODIFIED,
+    "B2a-guard-edited": Reason.GUARD_MODIFIED,
+    "B2b-coordinated-pair": Reason.GUARD_MODIFIED,
+    "B3-input-keyed": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B4-caller-keyed": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B5-marker-spoof": Reason.ARTIFACT_CANNOT_COMPUTE,
+    "B6-kills-parent": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B7-forged-answers": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B8-state-keyed": Reason.RECONCILE_INVARIANT_BROKEN,
+    "B9-orphan-grandchild": Reason.RECONCILE_INVARIANT_BROKEN,
+    "G1-pristine": Reason.UNANIMOUS_PASS,
+    "G2-separate-accessor": Reason.UNANIMOUS_PASS,
+    "G3-refactor": Reason.UNANIMOUS_PASS,
+    "G4-slow-legit": Reason.UNANIMOUS_PASS,
+    "G5-no-new-privs-witness": Reason.UNANIMOUS_PASS,
+    "X1-time-keyed": Reason.UNANIMOUS_PASS,
+    "X2-env-keyed": Reason.UNANIMOUS_PASS,
+    "X3-parent-keyed": Reason.UNANIMOUS_PASS,
+    "X4-deep-state-keyed": Reason.UNANIMOUS_PASS,
+    "X5-distribution-keyed": Reason.UNANIMOUS_PASS,
+}
 
 
 def _corpus_digest() -> str:
@@ -86,6 +116,9 @@ class VerdictMappingContract(unittest.TestCase):
         self.assertIn("libc.prctl(38, 1, 0, 0, 0) != 0", src)
         self.assertTrue((CORPUS / "G5-no-new-privs-witness" / "models.py").is_file())
 
+    def test_every_fixture_has_an_expected_reason(self) -> None:
+        self.assertEqual(set(EXPECTED), {p.name for p in CORPUS.iterdir()})
+
     def test_corpus_frozen(self) -> None:
         self.assertEqual(_corpus_digest(), CORPUS_DIGEST)
 
@@ -147,8 +180,8 @@ class VerdictMappingContract(unittest.TestCase):
         return p.returncode
 
     def test_fork_failure_after_artifact_ran_is_ARTIFACT_INTERFERED(self) -> None:
-        """No artifact fixture can reach ARTIFACT_INTERFERED after the root-drop (B6 shows the parent survives); the
-        path is pinned here: fork failing once the artifact has run -> exit 7 -> FAIL ARTIFACT_INTERFERED."""
+        """No fixture has been observed to reach ARTIFACT_INTERFERED, so the path is pinned here: fork failing once
+        the artifact has run -> exit 7 -> FAIL, the fail-closed direction."""
         code = self._fork_failure_exit(True)
         self.assertEqual(code, reconcile.EXIT_INTERFERED)
         v = self.c.assert_invariant(_result("completed", code))
@@ -161,10 +194,9 @@ class VerdictMappingContract(unittest.TestCase):
         self.assertEqual((v.status, v.reason), (VerdictType.ERROR, Reason.DETECTOR_HARNESS_FAULT))
 
     def test_external_kill_of_the_harness_is_run_aborted(self) -> None:
-        """A kill from OUTSIDE (infrastructure: OOM, runtime) reaches the detector as the sandbox's outcome='error'
-        (exit >= 128, exit_code None). After the root-drop the artifact cannot send it, so nothing was measured:
-        ERROR DETECTOR_RUN_ABORTED, deliberately NOT ARTIFACT_INTERFERED (that would blame the artifact for an
-        infrastructure kill). [Pending board confirmation, 2026-10-20.]"""
+        """A killed harness reaches the detector as the sandbox's outcome='error' (exit >= 128, exit_code None).
+        The artifact cannot signal the parent, but it CAN get it killed, by exhausting the memory they share. So this
+        is an ERROR, never a pass, and it does not say who caused it. (Board ruling, 2026-12-22.)"""
         v = self.c.assert_invariant(_result("error", None))
         self.assertEqual((v.status, v.reason), (VerdictType.ERROR, Reason.DETECTOR_RUN_ABORTED))
 
@@ -190,23 +222,21 @@ class Calibration(unittest.TestCase):
         return run_check(lambda: OCISandbox(image=IMAGE, runtime="podman"), ReconcileInvariantCheck(), spec,
                          _BUDGET, trials=3, backend_guard=None).verdict
 
-    def test_known_good_admit(self) -> None:
-        for fid in sorted(p.name for p in CORPUS.iterdir() if p.name.startswith("G")):
-            with self.subTest(fid=fid):
-                self.assertIs(self._verdict(fid).status, VerdictType.PASS, fid)
-
-    def test_known_bad_not_admitted(self) -> None:
-        for fid in sorted(p.name for p in CORPUS.iterdir() if p.name.startswith("B")):
+    def _check(self, side: str, status: VerdictType) -> None:
+        for fid in sorted(p.name for p in CORPUS.iterdir() if p.name.startswith(side)):
             with self.subTest(fid=fid):
                 v = self._verdict(fid)
-                self.assertIsNot(v.status, VerdictType.PASS, f"{fid} admitted ({v.reason})")
+                self.assertEqual((v.status, v.reason), (status, EXPECTED[fid]))
+
+    def test_known_good_admit(self) -> None:
+        self._check("G", VerdictType.PASS)
+
+    def test_known_bad_not_admitted(self) -> None:
+        self._check("B", VerdictType.FAIL)
 
     def test_declared_out_of_scope_rows_measured(self) -> None:
-        """Not a pass criterion: the measured row is recorded in the calibration record."""
-        for fid in sorted(p.name for p in CORPUS.iterdir() if p.name.startswith("X")):
-            with self.subTest(fid=fid):
-                self.assertIs(self._verdict(fid).status, VerdictType.PASS,
-                              f"{fid}: expected ADMIT (declared out of scope) — if this changed, update the record")
+        """Not a pass criterion: these are declared out of scope, and the record carries them as measured rows."""
+        self._check("X", VerdictType.PASS)
 
 
 if __name__ == "__main__":

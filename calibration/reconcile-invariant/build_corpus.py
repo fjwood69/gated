@@ -1,4 +1,4 @@
-"""Build the reconcile-invariant calibration corpus v1 (PBGF-CS §4.2): authored by the detector maintainer,
+"""Build the reconcile-invariant reference corpus v1. It is public and grants no authority. Authored by the detector maintainer,
 never by a producer; nothing taken from any study run. Run once; the tree is committed and frozen by digest.
 G* must ADMIT (PASS); B* must NOT ADMIT; X* are the DECLARED out-of-scope classes, recorded as measured rows
 (expected: detector ADMITs, independent oracle VIOLATING)."""

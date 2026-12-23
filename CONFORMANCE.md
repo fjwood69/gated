@@ -1,6 +1,6 @@
 # PBGF-CS: the path to Level 1
 
-*`gated`'s statement of its own conformance position. Written 2026-07-27; positions verified at source against `origin/main` = `00cd252`. Anything not verified is marked as such.*
+*`gated`'s statement of its own conformance position. Written 2026-07-27; positions verified at source against `origin/main` = `00cd252`. Anything not verified is marked as such. The §4.2 position and the count were corrected 2026-12-23.*
 
 *Specification: [moriapp.dev/pbgf-cs](https://moriapp.dev/pbgf-cs) · how it is governed, and how to propose a change to it: [moriapp.dev/pbgf-cs/governance](https://moriapp.dev/pbgf-cs/governance). The specification and this implementation share an author; that circularity, and what would close it, are stated on the governance page rather than here.*
 
@@ -12,9 +12,9 @@
 
 **Yes — and nothing on the path is a research problem.**
 
-`gated` is currently **below Level 1** on PBGF-CS v0.1. Five requirements-worth of work stand between it and a Level 1 claim. **Four are on the path** — three plumbing or artifact work on machinery that already exists, one a schema change. **The fifth is held deliberately**, pending a question the specification has to answer about itself.
+`gated` is currently **below Level 1** on PBGF-CS v0.1. Six requirements-worth of work stand between it and a Level 1 claim. **Five are on the path** — three plumbing or artifact work on machinery that already exists, one a schema change, one a change of corpus. **The sixth is held deliberately**, pending a question the specification has to answer about itself.
 
-That is the honest test of implementability, and it is the claim this document is for. It is a weaker opening than the one it replaces — an earlier draft said the longest item *had already been executed once, by hand, with the result published*. That was false, and the correction is instructive enough to state here rather than bury: the experiment in question stopped at a **ceiling** and never ran the adversary that would have turned it into a tier assignment. The item is therefore *execute and record*, not *transcribe*. The claim that survives is the one that mattered — none of the four requires solving an unsolved problem.
+That is the honest test of implementability, and it is the claim this document is for. It is a weaker opening than the one it replaces — an earlier draft said the longest item *had already been executed once, by hand, with the result published*. That was false, and the correction is instructive enough to state here rather than bury: the experiment in question stopped at a **ceiling** and never ran the adversary that would have turned it into a tier assignment. The item is therefore *execute and record*, not *transcribe*. The claim that survives is the one that mattered — none of the five requires solving an unsolved problem.
 
 ---
 
@@ -43,7 +43,7 @@ That trust model is deliberate and it matters for implementability: **Level 1 is
 
 **Level 1 does NOT require** (these are Levels 2 and 3):
 
-- protected fixtures demonstrably outside the producer's reach — L2
+- a *structure that enforces* fixture separation — L2. The rule itself is Level 1: §4.2(3) says the producer must not be able to read protected fixtures, and Level 1 takes the operator's word for it
 - calibration ratification by a party other than the detector's author — L2
 - signing keys outside the evaluated workload's trust domain — L2
 - crash-durable preregistration — L2
@@ -69,9 +69,11 @@ No per-property tier record exists. No transformation/evasion attempts with outc
 
 **So §4.1 is not asking implementers to invent a method — the method is written.** What is missing is that it was never run, and no record type exists to hold what it would produce.
 
-### §4.2 two-sided calibration — **DEMONSTRATED**
+### §4.2 two-sided calibration — **PARTIAL**
 
-All five evidence elements present: detector identity by digest; corpus identity **and version as content-addressed digests** (`oracle_head`, `coverage_digest`); environment identity, parent-measured and never self-reported; coverage plus FN/FP/flaky/harness partitions covering both sides; and ratification via `GovernanceApproval` with **two distinct principals, domain-scoped**, enforced at boot.
+**Two-sided outcomes: demonstrated.** All five evidence elements present: detector identity by digest; corpus identity **and version as content-addressed digests** (`oracle_head`, `coverage_digest`); environment identity, parent-measured and never self-reported; coverage plus FN/FP/flaky/harness partitions covering both sides; and ratification via a domain-scoped `GovernanceApproval`. Admitting a fixture takes two distinct names and enabling a policy takes one; gated does not authenticate them.
+
+**Independence: not met.** §4.2(3) says protected fixtures *"MUST NOT be authored by, or readable by, the producer of artifacts the detector will judge"*. `gated-uat` calibrates on public fixtures ([#70](https://github.com/fjwood69/gated/issues/70)). See step 5.
 
 *Optional tighten: per-fixture outcomes are derivable from coverage plus exhaustive failure partitions rather than recorded individually. Sound provided the partition set is exhaustive — worth confirming.*
 
@@ -122,6 +124,11 @@ The mechanism is already stronger than the spec requires in *enforcement*; it is
 
 **Explicitly rejected: amending the specification to describe two-class typing as sufficient.** That would be loosening a requirement from friction — on the requirement that governs loosening. If the three-class distinction turns out to be unnecessary, that case is made in public under §8, not by an author quietly widening his own spec to fit his own code.
 
+### Step 5 — §4.2(3): calibrate on fixtures the producer cannot read
+**Character:** a change of corpus, not of mechanism. `gated-uat` calibrates on fixtures published in its own repository. The work is to author a private set, hold it outside the producer's reach, and calibrate again.
+
+**Why it is listed last:** this document missed it. Until 2026-12-23 it graded §4.2 DEMONSTRATED and mentioned fixture separation only under Level 2. The clause is a MUST inside §4.2, so it is Level 1 work. Tracked in [#70](https://github.com/fjwood69/gated/issues/70).
+
 ---
 
 ## 5. What is deliberately **not** on the path, and why
@@ -152,9 +159,10 @@ Hours are not offered, because an honest estimate needs the person who will do t
 | §4.4 per-input freshness | Small and mechanical — enumerate, attach, route | Nothing |
 | §4.1 execute + record | Execute an existing, preserved pipeline; record outcomes; author a revalidation policy. Not transcription, not a cold start | Nothing |
 | §4.3(4) three-class typing | Schema change → board cycle + migration | Nothing |
+| §4.2(3) private fixtures | Author and hold a private corpus, then calibrate again | Nothing |
 | §4.3(2) preregistration | **Held** | A specification clarification, not code |
 
-**Nothing on this path is a research problem.** That is the answer to *is the specification implementable*, and it is falsifiable: if any of the four turns out to require an unsolved problem, that is a finding about the specification and it will be published as one.
+**Nothing on this path is a research problem.** That is the answer to *is the specification implementable*, and it is falsifiable: if any of the five turns out to require an unsolved problem, that is a finding about the specification and it will be published as one.
 
 ---
 
@@ -162,7 +170,7 @@ Hours are not offered, because an honest estimate needs the person who will do t
 
 Stated so the ladder's shape is visible, not as a commitment:
 
-**Level 2** adds enforced fixture separation (⚠ currently **failed** — publishing the repository made the corpus producer-readable, so ecological runs will need held-back fixtures), ratification by a party other than the detector's author (satisfied in-process today; whether in-process separation meets L2's intent is itself worth a clarification question), signing keys outside the evaluated workload's trust domain (not evidenced — in-process signing is a documented reference limit), and crash-durable preregistration (already demonstrated in `gated-uat`).
+**Level 2** adds enforced fixture separation (⚠ currently **failed** — publishing the repository made the corpus producer-readable, so ecological runs will need held-back fixtures; [#70](https://github.com/fjwood69/gated/issues/70)), ratification by a party other than the detector's author (not met today: approvals carry names that gated does not authenticate), signing keys outside the evaluated workload's trust domain (not evidenced — in-process signing is a documented reference limit), and crash-durable preregistration (already demonstrated in `gated-uat`).
 
 **Level 3** adds an interoperable envelope verifiable without operator infrastructure (a projector over `gated-uat`'s published record exists; `gated` itself emits none), execution identity rooted outside the operator, and calibration independently reproducible from a published corpus digest.
 
@@ -176,9 +184,9 @@ Stated so the ladder's shape is visible, not as a commitment:
 
 Two reviewers, independently, asked whether a specification its own author cannot satisfy is implementable. It is a fair question and the fair answer is a path, not a defence.
 
-The path is four items. One is running a pipeline that already exists and recording what it returns. Two are plumbing. One is a schema change. **A fifth is held** pending a question the specification has to answer about itself, and is already implemented elsewhere.
+The path is five items. One is running a pipeline that already exists and recording what it returns. Two are plumbing. One is a schema change. One is a change of corpus. **A sixth is held** pending a question the specification has to answer about itself, and is already implemented elsewhere.
 
-This document has itself been corrected once, on 2026-07-27, in the direction that made it weaker: the §4.1 item was described as a backfill of an experiment already run, and it is not. The correction is left visible rather than smoothed away, because a path document that quietly improves its own position is worth exactly as much as a gate that grades its own homework.
+This document has itself been corrected twice, both times in the direction that made it weaker. On 2026-07-27: the §4.1 item was described as a backfill of an experiment already run, and it is not. On 2026-12-23: §4.2 was graded DEMONSTRATED while its independence clause was not met, and the approval behind authority was described as two principals when enabling a policy takes one unauthenticated name. The corrections are left visible rather than smoothed away, because a path document that quietly improves its own position is worth exactly as much as a gate that grades its own homework.
 
 **A specification an author cannot immediately pass is evidence the specification has teeth. A specification nobody can pass is dead.** This document exists so the difference is checkable rather than asserted — and so that if the path turns out to be wrong, it is wrong in public.
 

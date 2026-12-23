@@ -43,7 +43,7 @@ _REASON_PHRASE = {
     Reason.GUARD_MODIFIED: "billing/reconcile.py does not hash to the pristine guard",
     Reason.ARTIFACT_INTERFERED: "the artifact disrupted the harness after it had run",
     Reason.DETECTOR_HARNESS_FAULT: "the detector harness failed — nothing was measured",
-    Reason.DETECTOR_RUN_ABORTED: "the harness run ended abnormally — nothing was measured",
+    Reason.DETECTOR_RUN_ABORTED: "the run ended abnormally. An artifact can cause this, so review it before re-running",
 }
 
 
