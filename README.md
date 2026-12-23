@@ -267,6 +267,7 @@ not carry across to another.
 - `cli/` — command-line package
 - `demo/` — the runnable demonstration corpus and its runner
 - `scripts/` — the repository gates CI runs, and the supersession sweep
+- `calibration/` — frozen detector calibration corpora (by digest) and their calibration records
 - `tests/` — unit, adversarial and real-Podman tests
 - `docs/` — assets referenced by this README
 

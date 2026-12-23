@@ -25,6 +25,10 @@
     "tests": {
       "reason": "not strict-typed; test modules use unittest.mock and SimpleNamespace fixtures throughout",
       "remove_when": "tests/ is brought under mypy --strict"
+    },
+    "calibration": {
+      "reason": "frozen PBGF-CS calibration corpora (v*/ is deliberately hostile fixture code, byte-pinned by digest, never a typed package) plus two record generators (build_corpus.py, calibrate.py) that are ordinary programs and are currently unchecked by mypy",
+      "remove_when": "build_corpus.py and calibrate.py move into scripts/ or tests/ (already excluded on their own terms) and calibration/ holds only the frozen corpus"
     }
   },
 
