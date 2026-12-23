@@ -14,7 +14,7 @@
     "digest": "c6c233a337810bb36bc1883c616dcaae6e30082f4f55b11a4a34d219a3b0f27e"
   },
   "measurement_path": {
-    "digest": "sha256:b63161eedf3e75c7845140df3a8fb6a6c25b9680e44694453e2834252068f922",
+    "digest": "sha256:ec2eb129ad4dd40735b5142fbfd4b04f95a6ed191d8d6d27da9148e0353bf48d",
     "files": [
       "calibration/reconcile-invariant/calibrate.py",
       "core/__init__.py",
@@ -101,7 +101,7 @@
   "known_limits": [
     "ABORT. An artifact can abort this detector, turning a FAIL into an ERROR. ERROR never admits, but an artifact that can abort at will chooses which runs count. Measured with gated's own run arguments plus a 384 MB memory cap added for the test. gated itself sets --tmpfs /work with no size and no --memory, so in production the attack would have to exhaust the host's memory; that uncapped case was not run. Until the sandbox is bounded, do not register this detector (gated issue #72).",
     "ABORT, what an operator can do. Run gated as a dedicated user and limit the slice that user's containers run in (systemctl --user set-property user.slice MemoryMax=...). Tested with a 1 GB limit on that slice, swap off and gated's arguments unchanged: the containers' slice peaked at 1 GB, the user as a whole at 1.36 GB, and the gate's own process survived, but the abort still happened every time. Do not put the limit on the whole user: in that test the kernel killed gated's own podman client and the gate's service was stopped. Treat a repeated DETECTOR_RUN_ABORTED on one artifact as suspect: review it, do not re-run it.",
-    "CI. Hosted CI has no podman. At main 6448613c it skipped 40 of 1449 tests on every Python version. This detector's tests that need a container skip there too: the three Calibration tests, the Isolation tests and the reference-corpus outcome test. A green CI run does not cover them.",
+    "CI. Hosted CI runs this detector's sandbox tests when the runner has podman and can pull the pinned image; tests that need a locally built image are skipped there. Whether a given CI run executed them must be checked in that run's skip list rather than assumed from a green check.",
     "Exit 7 (ARTIFACT_INTERFERED) requires the parent's fork to fail after the artifact ran. It has not been observed. FAIL is the fail-closed direction."
   ],
   "b13_fifo_guard": "not a frozen fixture (git cannot carry a FIFO; gated's PR path rejects FIFO members before hashing; gated core tree_hash would block on a FIFO for direct callers, reported separately). The harness guard read is non-blocking (O_NONBLOCK|O_NOFOLLOW, regular file <= 64 KiB) and is unit-tested against a FIFO (tests/test_reconcile_detector.py::test_B13_...).",
@@ -743,5 +743,5 @@
   "criterion_met": true,
   "measured_on": "2026-12-23",
   "revalidate_by": "2027-03-23",
-  "ratification": "by the board, of this file's SHA-256, under the board key gated-ri-reference-record-v1. This file does not say whether it has been ratified"
+  "ratification": "by the board, of this file's SHA-256, under the board key gated-ri-reference-record-v2. This file does not say whether it has been ratified"
 }

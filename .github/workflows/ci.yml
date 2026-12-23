@@ -11,9 +11,10 @@ on:
 # gated's signature quality bar — and `test` runs the unittest suite on a Python
 # matrix. The suite is STDLIB-ONLY except for ONE vetted dependency on the
 # security path: PyNaCl (libsodium Ed25519) — one does not roll one's own crypto
-# (see gate/signing.py). Podman-gated tests (OCI / observed / demo-regression)
-# self-skip when no runtime/image is present, so they are green-by-skip on hosted
-# runners; the boundary mechanism is verified on real podman on a self-hosted runner, not here.
+# (see gate/signing.py). Tests that need a container (OCI / observed / demo-regression)
+# self-skip when the runtime or the image they need is not available. Which of them run on a
+# hosted runner depends on that runner, so a green run here is not evidence that they ran. The
+# boundary mechanism is verified on real podman on a self-hosted runner.
 
 jobs:
   sterility:
@@ -112,7 +113,8 @@ jobs:
 
   test:
     name: Unit tests (py ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    # Only the 3.9 leg is pinned: setup-python has no 3.9 build for images newer than ubuntu-24.04.
+    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -122,7 +124,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-      # Zero third-party deps: the suite is stdlib-only. Podman-gated tests skip.
+      # Zero third-party deps: the suite is stdlib-only. A test that needs a container skips if it cannot have one.
       - name: Install the one vetted security dependency (PyNaCl / libsodium Ed25519)
         run: pip install "pynacl==1.5.0"
       - name: unittest discover

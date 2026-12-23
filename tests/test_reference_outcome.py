@@ -7,8 +7,9 @@ with that change.
 
 Two tests, because neither is enough:
 
-* ``OutcomeTests`` runs the real thing: no pass is persisted and ``ratify_enable`` refuses. It needs podman, so hosted
-  CI skips it, and it would miss an unpacker for a format it does not feed.
+* ``OutcomeTests`` runs the real thing: no pass is persisted and ``ratify_enable`` refuses. It needs podman and the
+  pinned image; hosted CI runs it when both are available and skips it otherwise, and it would miss an unpacker for a
+  format it does not feed.
 * ``TripwireTests`` needs no podman. It goes red when the way fixtures are materialised changes, or when a second
   production route starts to measure detectors.
 

@@ -33,4 +33,4 @@ outcome and goes red if the calibrator changes.
 - An artifact can abort this detector and turn a FAIL into an ERROR. An ERROR never admits, but do not register this
   detector until the sandbox is bounded. The record has the measurements
   ([#72](https://github.com/fjwood69/gated/issues/72)).
-- Hosted CI has no podman, so it skips the tests that run these fixtures. A green CI run does not cover them.
+- Hosted CI runs these fixture tests when the runner has podman and can pull the pinned image, and skips them otherwise. Check the run's skip list rather than assuming a green CI check covered them.

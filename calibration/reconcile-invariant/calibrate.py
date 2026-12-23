@@ -161,9 +161,9 @@ def build_record() -> dict[str, object]:
             "gate's own process survived, but the abort still happened every time. Do not put the limit on the whole user: "
             "in that test the kernel killed gated's own podman client and the gate's service was stopped. Treat a repeated "
             "DETECTOR_RUN_ABORTED on one artifact as suspect: review it, do not re-run it.",
-            "CI. Hosted CI has no podman. At main 6448613c it skipped 40 of 1449 tests on every Python version. This "
-            "detector's tests that need a container skip there too: the three Calibration tests, the Isolation tests and "
-            "the reference-corpus outcome test. A green CI run does not cover them.",
+            "CI. Hosted CI runs this detector's sandbox tests when the runner has podman and can pull the pinned "
+            "image; tests that need a locally built image are skipped there. Whether a given CI run executed them"
+            " must be checked in that run's skip list rather than assumed from a green check.",
             "Exit 7 (ARTIFACT_INTERFERED) requires the parent's fork to fail after the artifact ran. It has not been "
             "observed. FAIL is the fail-closed direction."],
         "b13_fifo_guard": "not a frozen fixture (git cannot carry a FIFO; gated's PR path rejects FIFO members before hashing; "
@@ -190,7 +190,7 @@ def build_record() -> dict[str, object]:
         "criterion_met": all(r["meets_expectation"] for r in rows if r["side"] != "declared-out-of-scope"),
         "measured_on": today.isoformat(),
         "revalidate_by": (today + datetime.timedelta(days=90)).isoformat(),
-        "ratification": "by the board, of this file's SHA-256, under the board key gated-ri-reference-record-v1. This file "
+        "ratification": "by the board, of this file's SHA-256, under the board key gated-ri-reference-record-v2. This file "
                         "does not say whether it has been ratified",
     }
 
